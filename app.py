@@ -16,7 +16,9 @@ def parser():
     root.add_argument("--database", help="Override the SQLite file for this invocation")
     commands = root.add_subparsers(dest="action", required=True)
     commands.add_parser("seed", help="Install demo records without resetting existing state")
+    commands.add_parser("seed-region", help="Install the twelve-shop region without resetting existing state")
     commands.add_parser("demo", help="Replay the business example in a temporary database")
+    commands.add_parser("placement-demo", help="Replay the twelve-shop placement example in a temporary database")
     commands.add_parser("api", help="Serve the authenticated HTTP API")
     commands.add_parser("gateway", help="Forward HTTP traffic to the API container")
     call = commands.add_parser("call", help="Invoke a business command on the local database")
@@ -39,11 +41,26 @@ def seed(path):
     return {"status": "seeded", "result": result}
 
 
+def region_seed(path):
+    module = import_module("domain.region")
+    with storage.transaction(path) as conn:
+        result = module.seed(conn)
+    return {"status": "seeded", "result": result}
+
+
 def demo():
     module = import_module("domain.seed")
     with TemporaryDirectory(prefix="service-replay-") as directory:
         path = Path(directory) / "scenario.sqlite3"
         seed(path)
+        with storage.transaction(path) as conn:
+            return module.demo(conn)
+
+
+def placement_demo():
+    module = import_module("domain.region")
+    with TemporaryDirectory(prefix="placement-replay-") as directory:
+        path = Path(directory) / "scenario.sqlite3"
         with storage.transaction(path) as conn:
             return module.demo(conn)
 
@@ -58,8 +75,12 @@ def main(argv=None):
             outcome = {"commands": dispatch.list_for(args.role)}
         elif args.action == "seed":
             outcome = seed(args.database)
+        elif args.action == "seed-region":
+            outcome = region_seed(args.database)
         elif args.action == "demo":
             outcome = demo()
+        elif args.action == "placement-demo":
+            outcome = placement_demo()
         elif args.action == "health":
             return 0 if services.healthy(args.service) else 1
         elif args.action == "monitor":

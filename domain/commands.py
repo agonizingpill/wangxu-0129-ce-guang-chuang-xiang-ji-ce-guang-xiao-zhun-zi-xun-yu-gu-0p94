@@ -68,3 +68,16 @@ NO_REPLAY = NO_REPLAY | {'estimate-meter-consults'}
 
 
 OPERATIONS['record-consult-event'] = (meter_funnel.intake, TEAM)
+
+from domain import placements
+OPERATIONS['placement'] = (placements.issue, TEAM)
+OPERATIONS['inspect-placement'] = (placements.inspect, ALL)
+OPERATIONS['history-placement'] = (placements.history, TEAM)
+OPERATIONS['withdraw-placement'] = (placements.withdraw, ADMIN)
+OPERATIONS['list-placement'] = (placements.available, ALL)
+NO_REPLAY = NO_REPLAY | {
+    'inspect-placement',
+    'history-placement',
+    'withdraw-placement',
+    'list-placement',
+}

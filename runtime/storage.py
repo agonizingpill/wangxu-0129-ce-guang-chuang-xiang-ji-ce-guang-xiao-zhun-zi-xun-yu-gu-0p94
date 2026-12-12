@@ -3,11 +3,18 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import sqlite3
+import threading
 
 from runtime.errors import BusinessError
 
 BASE = Path(__file__).resolve().parents[1]
 DOMAIN = BASE / "domain"
+
+# One long-lived connection per database file.  SQLite runs a WAL checkpoint
+# whenever the last connection closes; without an anchor the hot read path pays
+# that cost on every request.  The anchor never joins a transaction.
+_ANCHORS = {}
+_ANCHOR_LOCK = threading.Lock()
 
 
 def location():
@@ -64,6 +71,9 @@ def connect(path=None):
         conn.execute("PRAGMA busy_timeout=8000")
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("PRAGMA journal_mode=WAL")
+        # WAL with NORMAL keeps every commit atomic and durable across process
+        # crashes while avoiding an fsync per read audit on the hot path.
+        conn.execute("PRAGMA synchronous=NORMAL")
         initialize(conn)
     except BaseException:
         conn.close()
@@ -71,9 +81,21 @@ def connect(path=None):
     return conn
 
 
+def _anchor(path):
+    if str(path) == ":memory:":
+        return
+    key = str(path.resolve())
+    with _ANCHOR_LOCK:
+        if _ANCHORS.get(key) is None:
+            _ANCHORS[key] = connect(path)
+        return _ANCHORS[key]
+
+
 @contextmanager
 def transaction(path=None, *, write=True):
-    conn = connect(path)
+    target = Path(path) if path is not None else location()
+    _anchor(target)
+    conn = connect(target)
     try:
         conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         yield conn
