@@ -1,0 +1,35 @@
+{
+  "repair_shops": {
+    "ref": "shop-17",
+    "city": "云津",
+    "slots": 8
+  },
+  "cameras": {
+    "ref": "cam-7",
+    "shop_key": "shop-17",
+    "mount": "M42",
+    "age": 12,
+    "repair_shops": "shop-17"
+  },
+  "calibrations": {
+    "ref": "cal-7",
+    "camera_key": "cam-7",
+    "meter": 98,
+    "target": 100,
+    "cameras": "cam-7"
+  },
+  "touchpoints": {
+    "ref": "touch-7",
+    "calibration_key": "cal-7",
+    "channel": "web",
+    "enabled": true,
+    "calibrations": "cal-7"
+  },
+  "forecasts": {
+    "ref": "forecast-7",
+    "touchpoint_key": "touch-7",
+    "observations": 120,
+    "conversions": 18,
+    "touchpoints": "touch-7"
+  }
+}
